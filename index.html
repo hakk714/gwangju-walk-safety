@@ -420,7 +420,7 @@ if (navigator.geolocation) {
     function (position) {
       const lat = position.coords.latitude;
       const lng = position.coords.longitude;
-
+      const accuracy = position.coords.accuracy;
       currentLocation = { lat, lng };
 
       const userPosition = new kakao.maps.LatLng(lat, lng);
@@ -439,7 +439,7 @@ if (navigator.geolocation) {
 
       map.panTo(userPosition);
 
-      status.textContent = '실시간 위치 추적 중';
+      status.textContent = '실시간 위치 추적 중 | 예상 오차: ' + Math.round(accuracy) + 'm';
     },
     function (error) {
       status.textContent = '위치 추적 실패: ' + error.message;
