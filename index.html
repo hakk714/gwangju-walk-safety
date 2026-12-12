@@ -1,0 +1,715 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>광주제일고 보행안전 지도</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    /* 시작 화면 */
+    #start-screen {
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: #f3f6fa;
+      text-align: center;
+      padding: 24px;
+    }
+
+    #start-screen h1 {
+      font-size: 28px;
+      color: #202b3c;
+    }
+
+    #start-screen p {
+      color: #64748b;
+      margin-bottom: 30px;
+    }
+
+    #start-button {
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: white;
+      padding: 16px 35px;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* 지도 화면 */
+    #app {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+    }
+
+    header {
+      height: 64px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-size: 17px;
+      font-weight: bold;
+      background: white;
+      border-bottom: 1px solid #ddd;
+    }
+
+    #map {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+    }
+
+    #status {
+      height: 35px;
+      flex-shrink: 0;
+      padding: 9px 14px;
+      font-size: 12px;
+      color: #555;
+      background: white;
+    }
+
+    /* 긴급 도움 버튼 */
+    #emergency-button {
+      border: none;
+      border-radius: 9px;
+      background: #dc2626;
+      color: white;
+      padding: 10px 13px;
+      font-weight: bold;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* 긴급상황 창 */
+    #emergency-layer {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.55);
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    #emergency-panel {
+      background: white;
+      width: 100%;
+      max-width: 430px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 16px;
+      padding: 22px;
+    }
+
+    .panel-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .panel-top h2 {
+      margin: 0;
+      font-size: 21px;
+    }
+
+    #close-emergency {
+      border: none;
+      background: #eee;
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      font-size: 19px;
+      cursor: pointer;
+    }
+
+    .location-box {
+      padding: 14px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      margin-bottom: 13px;
+    }
+
+    .location-box strong {
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    #location-text {
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    .main-button {
+      width: 100%;
+      border: none;
+      border-radius: 9px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    #locate-button {
+      color: white;
+      background: #2563eb;
+    }
+
+    #copy-button {
+      color: #334155;
+      background: #e2e8f0;
+    }
+
+    .call-button {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      color: white;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 9px;
+      margin-bottom: 10px;
+    }
+
+    .police { background: #b91c1c; }
+    .ambulance { background: #1d4ed8; }
+
+    .place-section {
+      margin-top: 19px;
+    }
+
+    .place-section h3 {
+      font-size: 15px;
+      margin-bottom: 9px;
+    }
+
+    .place-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .place-item {
+      display: block;
+      text-decoration: none;
+      color: #334155;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      padding: 11px;
+    }
+
+    .place-item strong {
+      font-size: 14px;
+    }
+
+    .place-item p {
+      font-size: 12px;
+      margin: 5px 0 0;
+      color: #64748b;
+      line-height: 1.5;
+    }
+
+    .notice {
+      margin-top: 18px;
+      font-size: 12px;
+      color: #64748b;
+      line-height: 1.6;
+    }
+  </style>
+
+  <!-- 기존 카카오 JavaScript 키를 유지해서 넣어줘 -->
+  <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=4be0d9d4e6517098a9f30dc8bd9f2937&autoload=false&libraries=services"></script>
+</head>
+
+<body>
+
+  <!-- 시작 화면 -->
+  <section id="start-screen">
+    <h1>광주제일고 보행안전 지도</h1>
+    <p>안전한 등하굣길을 위한 보행 안내 서비스</p>
+    <button id="start-button">지도 시작하기</button>
+  </section>
+
+  <!-- 지도 화면 -->
+  <main id="app">
+    <header>
+      <span>광주제일고 보행안전 지도</span>
+      <button
+  id="emergency-button"
+  style="
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative;
+    z-index: 9999;
+    flex-shrink: 0;
+    background: #dc2626;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    padding: 10px 13px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+  "
+>
+  🚨 긴급 도움
+</button>
+
+    </header>
+
+    <div id="map"></div>
+    <div id="status">지도 연결을 준비하고 있습니다.</div>
+  </main>
+
+  <!-- 긴급상황 창 -->
+  <div id="emergency-layer">
+    <section id="emergency-panel">
+
+      <div class="panel-top">
+        <h2>🚨 긴급상황 지원</h2>
+        <button id="close-emergency">×</button>
+      </div>
+
+      <div class="location-box">
+        <strong>📍 현재 위치</strong>
+        <div id="location-text">
+          아직 위치를 확인하지 않았습니다.
+        </div>
+      </div>
+
+      <button id="locate-button" class="main-button">
+        현재 위치 확인하기
+      </button>
+
+      <button id="copy-button" class="main-button" disabled>
+        현재 위치 좌표 복사
+      </button>
+
+      <a href="tel:112" class="call-button police">
+        경찰 신고 112
+      </a>
+
+      <a href="tel:119" class="call-button ambulance">
+        구급·화재 신고 119
+      </a>
+
+      <div class="place-section">
+        <h3>🏥 주변 응급실</h3>
+        <div id="hospital-list" class="place-list">
+          <p>현재 위치 확인 후 검색할 수 있습니다.</p>
+        </div>
+      </div>
+
+      <div class="place-section">
+        <h3>🚔 주변 지구대·파출소</h3>
+        <div id="police-list" class="place-list">
+          <p>현재 위치 확인 후 검색할 수 있습니다.</p>
+        </div>
+      </div>
+
+      <p class="notice">
+        이 기능은 긴급 전화 연결과 주변 기관 검색을 지원합니다.
+        위치가 경찰이나 병원에 자동으로 전송되지는 않습니다.
+        긴급 상황에서는 112 또는 119에 전화해 상황과 위치를 직접 알려주세요.
+      </p>
+
+    </section>
+  </div>
+
+  <script>
+    const startButton = document.getElementById('start-button');
+    const startScreen = document.getElementById('start-screen');
+    const app = document.getElementById('app');
+    const status = document.getElementById('status');
+
+    const emergencyButton = document.getElementById('emergency-button');
+    const emergencyLayer = document.getElementById('emergency-layer');
+    const closeEmergency = document.getElementById('close-emergency');
+
+    const locateButton = document.getElementById('locate-button');
+    const copyButton = document.getElementById('copy-button');
+    const locationText = document.getElementById('location-text');
+
+    const hospitalList = document.getElementById('hospital-list');
+    const policeList = document.getElementById('police-list');
+
+    let map = null;
+    let mapInitialized = false;
+    let currentLocation = null;
+    let currentLocationMarker = null;
+    let placeService = null;
+
+    // 지도 시작
+    startButton.addEventListener('click', function () {
+      startScreen.style.display = 'none';
+      app.style.display = 'flex';
+
+      if (mapInitialized) return;
+
+      if (window.kakao && window.kakao.maps) {
+        kakao.maps.load(function () {
+          try {
+            const school = new kakao.maps.LatLng(
+              35.1532549,
+              126.9072398
+            );
+
+            map = new kakao.maps.Map(
+              document.getElementById('map'),
+              {
+                center: school,
+                level: 3
+              }
+            );
+
+            const marker = new kakao.maps.Marker({
+              position: school
+            });
+
+            marker.setMap(map);
+
+            const info = new kakao.maps.InfoWindow({
+              content: '<div style="padding:8px;">광주제일고</div>'
+            });
+
+            info.open(map, marker);
+
+            map.relayout();
+            map.setCenter(school);
+
+            placeService = new kakao.maps.services.Places();
+
+            mapInitialized = true;
+            // 위험 구간 등록용 좌표 수집
+kakao.maps.event.addListener(map, 'click', function (mouseEvent) {
+  const latlng = mouseEvent.latLng;
+
+  console.log(
+    latlng.getLat().toFixed(7) + ', ' +
+    latlng.getLng().toFixed(7)
+  );
+});
+            
+if (navigator.geolocation) {
+  navigator.geolocation.watchPosition(
+    function (position) {
+      const lat = position.coords.latitude;
+      const lng = position.coords.longitude;
+
+      currentLocation = { lat, lng };
+
+      const userPosition = new kakao.maps.LatLng(lat, lng);
+
+      if (!currentLocationMarker) {
+         currentLocationMarker = new kakao.maps.CustomOverlay({
+          position: userPosition,
+          content: '<div style="text-align:center;"><div style="background:white;padding:3px 8px;border-radius:8px;font-size:12px;font-weight:bold;">내 위치</div><div style="background:white;border:3px solid #2563eb;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:28px;">🚶</div></div>',
+          yAnchor: 0.75,
+          zIndex: 10
+        });
+        currentLocationMarker.setMap(map);
+      } else {
+        currentLocationMarker.setPosition(userPosition);
+      }
+
+      map.panTo(userPosition);
+
+      status.textContent = '실시간 위치 추적 중';
+    },
+    function (error) {
+      status.textContent = '위치 추적 실패: ' + error.message;
+    },
+    {
+      enableHighAccuracy: true,
+      maximumAge: 0,
+      timeout: 15000
+    }
+  );
+} else {
+  status.textContent = '위치 추적을 지원하지 않는 브라우저입니다.';
+}
+
+            status.textContent = '카카오 지도 연결 완료';
+
+          } catch (error) {
+            console.error(error);
+            status.textContent = '지도 생성 중 오류가 발생했습니다.';
+          }
+        });
+      } else {
+        status.textContent = '카카오 지도 SDK 로딩 실패';
+        console.error('Kakao Maps SDK 로딩 실패');
+      }
+    });
+
+    // 긴급상황 창 열기
+    emergencyButton.addEventListener('click', function () {
+      emergencyLayer.style.display = 'flex';
+    });
+
+    // 긴급상황 창 닫기
+    closeEmergency.addEventListener('click', function () {
+      emergencyLayer.style.display = 'none';
+    });
+
+    // 창 바깥 클릭 시 닫기
+    emergencyLayer.addEventListener('click', function (event) {
+      if (event.target === emergencyLayer) {
+        emergencyLayer.style.display = 'none';
+      }
+    });
+
+    // 현재 위치 확인
+    locateButton.addEventListener('click', function () {
+
+      if (!navigator.geolocation) {
+        locationText.textContent = '이 브라우저에서는 위치 확인을 지원하지 않습니다.';
+        return;
+      }
+
+      locateButton.disabled = true;
+      locateButton.textContent = '위치 확인 중...';
+
+      navigator.geolocation.getCurrentPosition(
+        function (position) {
+
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+
+          currentLocation = { lat, lng };
+
+          const userPosition = new kakao.maps.LatLng(lat, lng);
+
+          locationText.textContent =
+            '위도: ' + lat.toFixed(6) +
+            ' / 경도: ' + lng.toFixed(6);
+
+          copyButton.disabled = false;
+
+
+          // 지도 위 현재 위치 표시
+          if (map) {
+            if (!currentLocationMarker) {
+              currentLocationMarker = new kakao.maps.CustomOverlay({
+                position: userPosition,
+                content: '<div style="text-align:center;"><div style="background:white;padding:3px 8px;border-radius:8px;font-size:12px;font-weight:bold;">내 위치</div><div style="background:white;border:3px solid #2563eb;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:28px;">🚶</div></div>',
+                yAnchor: 0.75,
+                zIndex: 10
+              });
+              currentLocationMarker.setMap(map);
+            } else {
+              currentLocationMarker.setPosition(userPosition);
+            }
+
+            map.panTo(userPosition);
+          }
+
+          // 주변 기관 검색
+          searchNearby('응급실', hospitalList);
+          searchNearby('지구대', policeList);
+
+          locateButton.disabled = false;
+          locateButton.textContent = '현재 위치 다시 확인하기';
+        },
+
+        function (error) {
+
+          let message = '위치를 확인할 수 없습니다.';
+
+          if (error.code === 1) {
+            message = '위치 권한이 거부되었습니다. 브라우저의 위치 권한을 허용해 주세요.';
+          } else if (error.code === 2) {
+            message = '현재 위치 정보를 사용할 수 없습니다.';
+          } else if (error.code === 3) {
+            message = '위치 확인 시간이 초과되었습니다. 다시 시도해 주세요.';
+          }
+
+          locationText.textContent = message;
+          locateButton.disabled = false;
+          locateButton.textContent = '현재 위치 다시 확인하기';
+        },
+
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 0
+        }
+      );
+    });
+
+    // 주변 기관 검색
+    function searchNearby(keyword, target) {
+
+      target.textContent = '주변 ' + keyword + ' 검색 중...';
+
+      const center = new kakao.maps.LatLng(
+        currentLocation.lat,
+        currentLocation.lng
+      );
+
+      placeService.keywordSearch(
+        keyword,
+        function (results, searchStatus) {
+
+          if (
+            searchStatus !== kakao.maps.services.Status.OK ||
+            results.length === 0
+          ) {
+            if (keyword === '지구대') {
+              searchNearbyFallback(target);
+            } else {
+              target.textContent = '검색 결과가 없습니다. 119에 문의해 주세요.';
+            }
+            return;
+          }
+
+          target.innerHTML = '';
+
+          results.slice(0, 5).forEach(function (place) {
+
+            const link = document.createElement('a');
+            link.className = 'place-item';
+            link.href = place.place_url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+
+            const name = document.createElement('strong');
+            name.textContent = place.place_name;
+
+            const address = document.createElement('p');
+            address.textContent =
+              place.road_address_name ||
+              place.address_name ||
+              '주소 정보 없음';
+
+            const distance = document.createElement('p');
+            distance.textContent =
+              place.distance
+                ? '현재 위치에서 약 ' + place.distance + 'm'
+                : '거리 정보 없음';
+
+            link.appendChild(name);
+            link.appendChild(address);
+            link.appendChild(distance);
+
+            target.appendChild(link);
+          });
+        },
+        {
+          location: center,
+          radius: 10000,
+          sort: kakao.maps.services.SortBy.DISTANCE,
+          size: 5
+        }
+      );
+    }
+
+    // 지구대 검색 결과가 없으면 파출소 검색
+    function searchNearbyFallback(target) {
+
+      const center = new kakao.maps.LatLng(
+        currentLocation.lat,
+        currentLocation.lng
+      );
+
+      placeService.keywordSearch(
+        '파출소',
+        function (results, searchStatus) {
+
+          if (
+            searchStatus !== kakao.maps.services.Status.OK ||
+            results.length === 0
+          ) {
+            target.textContent = '검색 결과가 없습니다. 112에 문의해 주세요.';
+            return;
+          }
+
+          target.innerHTML = '';
+
+          results.slice(0, 5).forEach(function (place) {
+
+            const link = document.createElement('a');
+            link.className = 'place-item';
+            link.href = place.place_url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+
+            const name = document.createElement('strong');
+            name.textContent = place.place_name;
+
+            const address = document.createElement('p');
+            address.textContent =
+              place.road_address_name ||
+              place.address_name ||
+              '주소 정보 없음';
+
+            const distance = document.createElement('p');
+            distance.textContent =
+              place.distance
+                ? '현재 위치에서 약 ' + place.distance + 'm'
+                : '거리 정보 없음';
+
+            link.appendChild(name);
+            link.appendChild(address);
+            link.appendChild(distance);
+
+            target.appendChild(link);
+          });
+        },
+        {
+          location: center,
+          radius: 10000,
+          sort: kakao.maps.services.SortBy.DISTANCE,
+          size: 5
+        }
+      );
+    }
+
+    // 현재 위치 복사
+    copyButton.addEventListener('click', async function () {
+
+      if (!currentLocation) return;
+
+      const text =
+        '현재 위치 좌표\n' +
+        '위도: ' + currentLocation.lat +
+        '\n경도: ' + currentLocation.lng;
+
+      try {
+        await navigator.clipboard.writeText(text);
+        copyButton.textContent = '복사 완료!';
+      } catch (error) {
+        locationText.textContent =
+          text + '\n자동 복사에 실패했습니다. 좌표를 직접 확인해 주세요.';
+      }
+    });
+  </script>
+
+
+</body>
+</html>
